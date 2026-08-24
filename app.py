@@ -1,13 +1,35 @@
 import csv
 import io
+import os
 from functools import wraps
-from flask import Flask, render_template, request, jsonify, redirect, url_for, session, flash, Response
+from flask import Flask, render_template, request, jsonify, redirect, url_for, session, flash, Response, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
 from config import get_db_connection
 import mysql.connector
 
 app = Flask(__name__)
 app.secret_key = 'ganti-dengan-secret-key-aman'
+
+
+@app.route('/favicon.ico')
+def favicon():
+    """Menyajikan favicon SVG/PNG resmi saat membuka tab baru / shortcut browser"""
+    return send_from_directory(
+        os.path.join(app.root_path, 'static', 'img'),
+        'favicon.svg',
+        mimetype='image/svg+xml'
+    )
+
+
+@app.route('/apple-touch-icon.png')
+def apple_touch_icon():
+    """Menyajikan ikon homescreen / bookmark mobile"""
+    return send_from_directory(
+        os.path.join(app.root_path, 'static', 'img'),
+        'apple-touch-icon.png',
+        mimetype='image/png'
+    )
+
 
 
 
