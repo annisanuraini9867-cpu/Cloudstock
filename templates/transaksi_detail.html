@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}CloudStock - Detail Transaksi{% endblock %}
+
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+<section class="panel-card full-card detail-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;">
+        <div style="flex:1 1 620px;min-width:300px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+                <div>
+                    <div style="color:#6b8aa8;font-size:0.9rem">ID TRANSAKSI</div>
+                    <div style="font-size:1.35rem;font-weight:800;color:#0d3f63;margin-top:6px">#{{ transaction.id }}</div>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:28px;margin-top:18px;color:#4b6b86;flex-wrap:wrap;">
+                <div style="min-width:150px;"><div class="muted">Kasir</div><div style="font-weight:700">{{ transaction.kasir }}</div></div>
+                <div style="min-width:150px;"><div class="muted">Tanggal</div><div style="font-weight:700">{{ transaction.date }}</div></div>
+                <div style="min-width:150px;"><div class="muted">Waktu</div><div style="font-weight:700">{{ transaction.time }}</div></div>
+            </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:12px;min-width:160px;">
+            <div class="status-pill {{ transaction.status_class }}" style="padding:8px 14px;border-radius:18px;display:inline-flex;align-items:center;gap:8px">{{ transaction.status }}</div>
+            <div style="color:#6b8aa8;font-size:0.95rem">{{ transaction.item_count }} barang</div>
+        </div>
+    </div>
+</section>
+
+<div class="page-grid wide-grid page-riwayat">
+    <section class="panel-card">
+        <div class="panel-header">Daftar Belanja <span class="count-badge">{{ transaction.item_count }} Barang</span></div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nama Barang</th>
+                        <th>Harga</th>
+                        <th>Jumlah</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if items %}
+                        {% for item in items %}
+                            <tr>
+                                <td>{{ item.nama_barang }}<br><small class="muted">{{ item.kode_barang }}</small></td>
+                                <td>Rp {{ item.harga }}</td>
+                                <td>{{ item.jumlah }}</td>
+                                <td>Rp {{ item.subtotal }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4" class="muted" style="text-align:center;padding:40px 0;">Detail transaksi tidak tersedia.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <aside class="panel-card payment-card">
+        <div class="panel-header">Ringkasan</div>
+        <div class="panel-body">
+            <div class="panel-note">Metode Pembayaran</div>
+            <div style="margin-top:10px;display:flex;align-items:center;gap:12px">
+                <div style="background:#f7fbff;padding:10px 14px;border-radius:16px;display:flex;align-items:center;gap:10px">
+                    <div style="width:36px;height:36px;border-radius:10px;background:#0d6fa8;color:white;display:grid;place-items:center">{{ transaction.metode_pembayaran[:3] }}</div>
+                    <div>
+                        <div style="font-weight:700">{{ transaction.metode_pembayaran }}</div>
+                        <div class="muted">Lunas • {{ transaction.time }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top:18px;padding:12px;background:#fff;border-radius:14px;border:1px solid #eef6fb">
+                <div style="display:flex;justify-content:space-between;color:#6b7f95">Subtotal</div>
+                <div style="display:flex;justify-content:space-between;font-weight:800;margin-top:8px">Total <span>Rp {{ transaction.total_harga }}</span></div>
+                <div style="display:flex;justify-content:space-between;color:#6b7f95;margin-top:10px">Bayar <span>Rp {{ transaction.bayar }}</span></div>
+                <div style="display:flex;justify-content:space-between;color:#6b7f95;margin-top:8px">Kembalian <span>Rp {{ transaction.kembalian }}</span></div>
+            </div>
+
+            <div style="margin-top:18px">
+                <button id="print-receipt" type="button" class="primary-button" style="width:100%">Cetak Ulang Struk</button>
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}

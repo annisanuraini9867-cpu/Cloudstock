@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}CloudStock - Stok Barang{% endblock %}
+
+{% block content %}
+<div class="page-intro-card">
+    <div class="page-intro-text">
+        <p class="home-welcome">Halo, {{ username or 'Pengguna' }}</p>
+        <h1>Cek Stok Barang</h1>
+        <p class="home-desc">Pantau tingkat inventaris, stok ulang, dan kategori barang secara real time.</p>
+    </div>
+    <div class="hero-icon outline-icon">
+        <span>📦</span>
+    </div>
+</div>
+
+<section class="panel-card full-card">
+    <div class="panel-header">Daftar Barang</div>
+    <div class="panel-body">
+        <div class="flex-row">
+            <input type="text" placeholder="Cari nama atau kode barang...">
+            <button class="primary-button">Cari</button>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Kode</th>
+                        <th>Nama Barang</th>
+                        <th>Harga</th>
+                        <th>Stok</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>-</td>
+                        <td>Belum ada data</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

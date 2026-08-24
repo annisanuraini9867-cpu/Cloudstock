@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}CloudStock - Beranda{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+<div class="hero-cards">
+    <a href="{{ url_for('kasir_page') }}" class="hero-card">
+        <div class="hero-icon solid" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+                <rect x="19" y="12" width="26" height="11" rx="3" />
+                <path d="M20 28h24l5 18a4 4 0 0 1-4 5H19a4 4 0 0 1-4-5l5-18Z" />
+                <path d="M24 33h3m5 0h3m5 0h1M23 38h4m5 0h3m5 0h2M22 43h21" />
+            </svg>
+        </div>
+        <h2>Sistem Kasir</h2>
+        <p>Proses transaksi baru dan kelola alur pembayaran pelanggan.</p>
+    </a>
+
+    <a href="{{ url_for('stok_page') }}" class="hero-card">
+        <div class="hero-icon outline-icon" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+                <rect x="15" y="14" width="34" height="12" rx="2" />
+                <path d="M18 26v25h28V26M27 35h10" />
+            </svg>
+        </div>
+        <h2>Cek Stok Barang</h2>
+        <p>Pantau tingkat inventaris, stok ulang, dan kategori barang</p>
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CloudStock{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %} {% if active_page %}page-{{ active_page }}{% endif %}">
+    <div class="page-shell">
+        <nav class="home-navbar">
+            <div class="navbar-left">
+                {% if show_back_button %}
+                <a href="{{ url_for('riwayat_page') }}" class="nav-back-button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 18l-6-6 6-6" />
+                    </svg>
+                    Kembali
+                </a>
+                {% else %}
+                <span class="logo-text">CloudStock</span>
+                <span class="navbar-slogan">Sistem kasir dan stok terbaik</span>
+                {% endif %}
+            </div>
+            <div class="navbar-right">
+                <a href="{{ url_for('home') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">Dashboard</a>
+                <a href="{{ url_for('kasir_page') }}" class="nav-link {% if active_page == 'kasir' %}active{% endif %}">Kasir</a>
+                <a href="{{ url_for('stok_page') }}" class="nav-link {% if active_page == 'stok' %}active{% endif %}">Stok Barang</a>
+                <a href="{{ url_for('riwayat_page') }}" class="nav-link riwayat-link {% if active_page == 'riwayat' %}active{% endif %}">Riwayat</a>
+                <a href="#" class="nav-icon" title="Notifikasi" aria-label="Notifikasi">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+                    </svg>
+                </a>
+            </div>
+        </nav>
+
+        <!-- Action tabs placed directly under navbar (only for kasir and riwayat pages) -->
+        {% if active_page in ['kasir', 'riwayat'] and show_action_tabs is not defined or show_action_tabs %}
+        <div class="action-tabs">
+            <a href="{{ url_for('kasir_page') }}" class="tab-button {% if active_page == 'kasir' %}tab-primary{% else %}tab-secondary{% endif %}">Transaksi Baru</a>
+            <a href="{{ url_for('riwayat_page') }}" class="tab-button {% if active_page == 'riwayat' %}tab-primary{% else %}tab-secondary{% endif %}">Riwayat Transaksi</a>
+        </div>
+        {% endif %}
+
+        {% if active_page == 'kasir' %}
+        <div class="top-search-card">
+            <div class="top-search-inner">
+                <div class="search-pill">
+                    <svg class="barcode-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="6" width="1.6" height="12" fill="#1e7aa1"/>
+                        <rect x="6" y="6" width="1" height="12" fill="#1e7aa1"/>
+                        <rect x="9" y="6" width="2" height="12" fill="#1e7aa1"/>
+                        <rect x="13.5" y="6" width="1" height="12" fill="#1e7aa1"/>
+                        <rect x="16.5" y="6" width="1.6" height="12" fill="#1e7aa1"/>
+                    </svg>
+                    <input id="global-item-search" type="text" placeholder="Pindai Barcode atau Cari Nama Barang">
+                </div>
+
+                <button id="top-add-item" class="primary-pill" type="button" aria-label="Tambah Barang">
+                    <svg class="cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h15l-1.2 6.4a2 2 0 0 1-2 1.6H9.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="10" cy="20" r="1" fill="currentColor"/><circle cx="18" cy="20" r="1" fill="currentColor"/></svg>
+                    Tambah Barang
+                </button>
+            </div>
+        </div>
+        {% endif %}
+
+        <main class="home-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <div id="global-modal-overlay" class="modal-overlay hidden" aria-hidden="true">
+        <div class="modal-card modal-message-card" role="dialog" aria-modal="true">
+            <div class="modal-body">
+                <p id="global-modal-message"></p>
+            </div>
+            <div class="modal-actions modal-footer">
+                <button type="button" class="ghost-button hidden" id="global-modal-cancel">Batal</button>
+                <button type="button" class="primary-button" id="global-modal-confirm">Ok</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

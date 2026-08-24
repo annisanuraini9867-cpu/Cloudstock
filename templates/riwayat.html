@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}CloudStock - Riwayat{% endblock %}
+
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+<div class="page-grid full-width-grid">
+    <section class="panel-card large-panel table-panel" style="flex:1 1 0">
+        <div class="top-cards" style="margin-bottom:18px">
+            <div class="period-card panel-card">
+                <div class="panel-note">Cari Transaksi</div>
+                <div style="display:flex;gap:12px;align-items:center;margin-top:8px">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px;flex:0 0 22px;color:#1e7aa1;">
+                        <circle cx="10" cy="10" r="6" fill="none" stroke="#1e7aa1" stroke-width="2" />
+                        <path d="M14.5 14.5l4 4" stroke="#1e7aa1" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                    <input id="history-search" type="text" placeholder="Cari ID, nama pelanggan, metode pembayaran..." style="border-radius:18px;padding:10px 14px;border:1px solid #e6eef9;background:#fff;width:100%;">
+                </div>
+            </div>
+
+            <div class="sales-card panel-card">
+                <div style="color:#eaf6ff;font-size:0.9rem">Total Penjualan (Bulan Ini)</div>
+                <div style="color:white;font-size:1.5rem;font-weight:800;margin-top:8px">Rp {{ total_sales }}</div>
+                <div class="muted" style="color:rgba(255,255,255,0.9);margin-top:6px">+12.5% dari bulan lalu</div>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID TRANSAKSI</th>
+                        <th>TANGGAL & WAKTU</th>
+                        <th>TOTAL (RP)</th>
+                        <th>METODE PEMBAYARAN</th>
+                        <th>STATUS</th>
+                        <th>AKSI</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if transactions %}
+                        {% for trx in transactions %}
+                            <tr>
+                                <td><a href="{{ url_for('transaksi_detail', trx_id=trx.id) }}">#{{ trx.id }}</a></td>
+                                <td>{{ trx.date }}<br><small class="muted">{{ trx.time }}</small></td>
+                                <td>{{ trx.total }}</td>
+                                <td>{{ trx.method }}</td>
+                                <td>
+                                    <span class="status-pill {{ trx.status_class }}">{{ trx.status }}</span>
+                                </td>
+                                <td>
+                                    <button type="button" class="icon-button delete-transaction-button" data-id="{{ trx.id }}" title="Hapus transaksi">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <polyline points="3 6 5 6 21 6"></polyline>
+                                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                            <path d="M10 11v6"></path>
+                                            <path d="M14 11v6"></path>
+                                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                                        </svg>
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="muted" style="text-align:center;padding:36px 0;">
+                                Belum ada transaksi di riwayat.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="muted-footer">
+            <div class="muted">Menampilkan 1–4 dari 1,240 transaksi</div>
+            <div>
+                <button class="ghost-button">&lt;</button>
+                <button class="primary-button" style="border-radius:50%;width:36px;height:36px;padding:0">1</button>
+                <button class="ghost-button">&gt;</button>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

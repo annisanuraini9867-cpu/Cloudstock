@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudStock - Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="brand-icon">☁</div>
+                <h1>CloudStock</h1>
+                <p>Selamat Datang Kembali<br>Silakan masuk ke akun Anda</p>
+            </div>
+
+            <form class="login-form" action="{{ url_for('login') }}" method="post">
+                <div class="input-group">
+                    <label for="username">Username atau Email</label>
+                    <div class="input-field">
+                        <span class="input-icon">👤</span>
+                        <input id="username" name="username" type="text" placeholder="Masukkan username" autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Kata Sandi</label>
+                    <div class="input-field">
+                        <span class="input-icon">🔒</span>
+                        <input id="password" name="password" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password">
+                        <button type="button" class="password-toggle" onclick="togglePassword()">👁</button>
+                    </div>
+                    <a href="#" class="forgot-link">Lupa Kata Sandi?</a>
+                </div>
+
+                <button type="submit" class="login-button">Masuk →</button>
+                <a href="{{ url_for('register') }}" class="register-button">Daftar Akun</a>
+            </form>
+
+            <div class="login-footer">
+                <p>Belum punya akun? <a href="{{ url_for('register') }}">Daftar sekarang</a></p>
+            </div>
+        </div>
+
+        <div class="login-status">
+            <span class="status-dot active"></span>
+            <span>Sistem Aktif</span>
+            <span class="divider">•</span>
+            <span>Enkripsi SSL</span>
+            <span class="divider">•</span>
+            <span>v1.0</span>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

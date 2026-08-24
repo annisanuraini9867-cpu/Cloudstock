@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}CloudStock - Kasir{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<!-- Grid utama: daftar belanja (kiri) + ringkasan pembayaran (kanan) -->
+<div class="page-grid wide-grid">
+    <section class="panel-card cart-card">
+        <div class="panel-header">Daftar Belanja</div>
+        <div class="panel-body">
+            <div class="table-card">
+                <div class="table-wrapper">
+                    <table aria-label="Daftar Belanja">
+                        <thead>
+                            <tr>
+                                <th>Nama Barang</th>
+                                <th>Harga</th>
+                                <th>Jumlah</th>
+                                <th>Subtotal</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cart-table-body">
+                            <tr id="empty-cart-row">
+                                <td colspan="5" class="muted" style="text-align:center;padding:40px 0;">Belum ada barang di daftar belanja. Tambahkan barang untuk memulai transaksi.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <aside class="panel-card payment-card">
+        <div class="panel-header">Total Bayar</div>
+        <div class="panel-body">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <div style="color:#5b6f8f">TOTAL BAYAR</div>
+                <div id="total-amount" style="font-size:1.6rem;font-weight:800;color:#0d53a8">Rp 0</div>
+            </div>
+
+            <div style="margin-top:18px">
+                <div class="panel-note">Metode Pembayaran</div>
+                <div style="display:flex;gap:12px;margin-top:10px">
+                    <button type="button" class="ghost-button payment-method-button active" data-method="Tunai">Tunai</button>
+                    <button type="button" class="ghost-button payment-method-button" data-method="Non-Tunai">Non-Tunai</button>
+                </div>
+            </div>
+
+            <div style="margin-top:20px">
+                <label for="received-amount">Uang Diterima</label>
+                <input id="received-amount" type="text" value="" placeholder="Masukkan jumlah diterima" style="margin-top:8px;border-radius:20px;padding:12px;border:1px solid #e7eefc;background:#f7fbff;width:100%">
+            </div>
+
+            <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center">
+                <div class="panel-note">Kembalian</div>
+                <div id="change-amount" style="background:#eaf5ff;padding:12px 18px;border-radius:18px;color:#0d53a8;font-weight:700">Rp 0</div>
+            </div>
+
+            <div id="kasir-action-message" class="panel-note" style="margin-top:14px; display:none; color:#0b6fa0"></div>
+
+            <div style="margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <button id="finish-transaction" type="button" class="primary-button" style="width:100%">
+                    Selesai
+                </button>
+                <button id="print-receipt" type="button" class="ghost-button" style="width:100%">
+                    Cetak Struk
+                </button>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<div id="add-item-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="add-item-title">
+        <h3 id="add-item-title">Tambah Barang Baru</h3>
+        <form id="add-item-form">
+            <div class="modal-field">
+                <label for="new-item-name">Nama Barang</label>
+                <input id="new-item-name" type="text" placeholder="Contoh: Espresso Single Origin 250g" required>
+            </div>
+            <div class="modal-field">
+                <label for="new-item-code">Kode Barang</label>
+                <input id="new-item-code" type="text" placeholder="Contoh: BEV-087-ES" required>
+            </div>
+            <div class="modal-field">
+                <label for="new-item-price">Harga</label>
+                <input id="new-item-price" type="number" min="0" placeholder="62500" required>
+            </div>
+            <div class="modal-field">
+                <label for="new-item-qty">Jumlah</label>
+                <input id="new-item-qty" type="number" min="1" value="1" required>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="ghost-button" id="cancel-add-item">Batal</button>
+                <button type="submit" class="primary-button">Tambah ke Daftar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

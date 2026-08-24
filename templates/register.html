@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudStock - Registrasi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="brand-icon">☁</div>
+                <h1>Buat Akun Baru</h1>
+                <p>Masukkan informasimu untuk membuat akun CloudStock.</p>
+            </div>
+
+            <form class="login-form" action="{{ url_for('register') }}" method="post">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <div class="input-field">
+                        <span class="input-icon">👤</span>
+                        <input id="username" name="username" type="text" placeholder="Masukkan username" autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="email">Email</label>
+                    <div class="input-field">
+                        <span class="input-icon">✉️</span>
+                        <input id="email" name="email" type="email" placeholder="Masukkan email" autocomplete="email">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Kata Sandi</label>
+                    <div class="input-field">
+                        <span class="input-icon">🔒</span>
+                        <input id="password" name="password" type="password" placeholder="Buat kata sandi" autocomplete="new-password">
+                        <button type="button" class="password-toggle" onclick="togglePassword()">👁</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="confirm_password">Konfirmasi Kata Sandi</label>
+                    <div class="input-field">
+                        <span class="input-icon">🔒</span>
+                        <input id="confirm_password" name="confirm_password" type="password" placeholder="Masukkan ulang kata sandi" autocomplete="new-password">
+                    </div>
+                </div>
+
+                <button type="submit" class="login-button">Daftar Akun</button>
+            </form>
+
+            <div class="login-footer">
+                <p>Sudah punya akun? <a href="{{ url_for('index') }}">Masuk sekarang</a></p>
+            </div>
+        </div>
+
+        <div class="login-status">
+            <span class="status-dot active"></span>
+            <span>Sistem Aktif</span>
+            <span class="divider">•</span>
+            <span>Enkripsi SSL</span>
+            <span class="divider">•</span>
+            <span>v1.0</span>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
