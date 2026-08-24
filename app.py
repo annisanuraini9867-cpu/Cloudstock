@@ -1,7 +1,7 @@
-# File utama (Logika Backend & Routing API)
-
+import csv
+import io
 from functools import wraps
-from flask import Flask, render_template, request, jsonify, redirect, url_for, session, flash
+from flask import Flask, render_template, request, jsonify, redirect, url_for, session, flash, Response
 from werkzeug.security import check_password_hash, generate_password_hash
 from config import get_db_connection
 import mysql.connector
@@ -10,8 +10,10 @@ app = Flask(__name__)
 app.secret_key = 'ganti-dengan-secret-key-aman'
 
 
+
 def initialize_tables():
     ensure_user_table()
+    ensure_barang_table()
     ensure_transaction_tables()
 
 
@@ -29,10 +31,65 @@ def ensure_user_table():
                 username VARCHAR(100) UNIQUE NOT NULL,
                 email VARCHAR(150) UNIQUE NOT NULL,
                 password_hash VARCHAR(255) NOT NULL,
+                role VARCHAR(20) NOT NULL DEFAULT 'admin',
+                last_seen DATETIME DEFAULT CURRENT_TIMESTAMP,
+                last_ip VARCHAR(50) DEFAULT NULL,
+                is_logged_in TINYINT(1) DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """
         )
+        cursor.execute("SHOW COLUMNS FROM users LIKE 'role'")
+        if not cursor.fetchone():
+            cursor.execute("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'admin'")
+
+        cursor.execute("SHOW COLUMNS FROM users LIKE 'last_seen'")
+        if not cursor.fetchone():
+            cursor.execute("ALTER TABLE users ADD COLUMN last_seen DATETIME DEFAULT CURRENT_TIMESTAMP")
+
+        cursor.execute("SHOW COLUMNS FROM users LIKE 'last_ip'")
+        if not cursor.fetchone():
+            cursor.execute("ALTER TABLE users ADD COLUMN last_ip VARCHAR(50) DEFAULT NULL")
+
+        cursor.execute("SHOW COLUMNS FROM users LIKE 'is_logged_in'")
+        if not cursor.fetchone():
+            cursor.execute("ALTER TABLE users ADD COLUMN is_logged_in TINYINT(1) DEFAULT 0")
+
+        # Pastikan akun yang sudah ada otomatis menjadi Super Admin
+        cursor.execute("UPDATE users SET role = 'admin' WHERE role IS NULL OR role = ''")
+        conn.commit()
+        return True
+    except mysql.connector.Error:
+        return False
+    finally:
+        cursor.close()
+        conn.close()
+
+
+
+def ensure_barang_table():
+    conn = get_db_connection()
+    if not conn:
+        return False
+
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS barang (
+                id_barang INT AUTO_INCREMENT PRIMARY KEY,
+                nama_barang VARCHAR(255) NOT NULL,
+                kode_barang VARCHAR(100) NOT NULL,
+                harga BIGINT NOT NULL,
+                stok INT NOT NULL DEFAULT 0,
+                stok_minimum INT NOT NULL DEFAULT 5,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """
+        )
+        cursor.execute("SHOW COLUMNS FROM barang LIKE 'stok_minimum'")
+        if not cursor.fetchone():
+            cursor.execute("ALTER TABLE barang ADD COLUMN stok_minimum INT NOT NULL DEFAULT 5")
         conn.commit()
         return True
     except mysql.connector.Error:
@@ -151,13 +208,61 @@ def login_required(view):
         return view(**kwargs)
     return wrapped_view
 
+
+def role_required(allowed_roles):
+    """Decorator untuk membatasi hak akses rute berdasarkan peran (admin, kasir, stok)"""
+    def decorator(view):
+        @wraps(view)
+        def wrapped_view(**kwargs):
+            if 'user_id' not in session:
+                return redirect(url_for('index'))
+            user_role = session.get('role', 'admin')
+            if user_role not in allowed_roles:
+                role_label = 'Super Admin' if user_role == 'admin' else ('Kasir' if user_role == 'kasir' else 'Petugas Stok')
+                flash(f'Akses Terbatas: Peran Anda ({role_label}) tidak memiliki izin untuk membuka halaman tersebut.', 'error')
+                if user_role == 'kasir':
+                    return redirect(url_for('kasir_page'))
+                elif user_role == 'stok':
+                    return redirect(url_for('stok_page'))
+                else:
+                    return redirect(url_for('home'))
+            return view(**kwargs)
+        return wrapped_view
+    return decorator
+
 # =====================================================================
 # RUTE NAVIGASI (RENDERING TEMPLATES)
 # =====================================================================
 
+@app.before_request
+def update_user_activity():
+    """Memperbarui waktu aktif dan status login pengguna secara real-time"""
+    if 'user_id' in session and not request.path.startswith('/static'):
+        try:
+            conn = get_db_connection()
+            if conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    "UPDATE users SET last_seen = NOW(), last_ip = %s, is_logged_in = 1 WHERE id = %s",
+                    (request.remote_addr, session['user_id'])
+                )
+                conn.commit()
+                cursor.close()
+                conn.close()
+        except Exception:
+            pass
+
+
 @app.route('/')
 def index():
     """Menampilkan halaman login"""
+    if 'user_id' in session:
+        role = session.get('role', 'admin')
+        if role == 'kasir':
+            return redirect(url_for('kasir_page'))
+        elif role == 'stok':
+            return redirect(url_for('stok_page'))
+        return redirect(url_for('home'))
     return render_template('index.html')
 
 
@@ -170,6 +275,7 @@ def login():
         flash('Masukkan username/email dan kata sandi.', 'error')
         return redirect(url_for('index'))
 
+    ensure_user_table()
     conn = get_db_connection()
     if not conn:
         flash('Tidak dapat terhubung ke database.', 'error')
@@ -187,7 +293,23 @@ def login():
 
         session['user_id'] = user['id']
         session['username'] = user['username']
-        return redirect(url_for('home'))
+        user_role = user.get('role') or 'admin'
+        session['role'] = user_role
+
+        # Tandai akun sedang aktif (online)
+        cursor.execute(
+            "UPDATE users SET last_seen = NOW(), last_ip = %s, is_logged_in = 1 WHERE id = %s",
+            (request.remote_addr, user['id'])
+        )
+        conn.commit()
+
+        # Arahkan halaman sesuai peran
+        if user_role == 'kasir':
+            return redirect(url_for('kasir_page'))
+        elif user_role == 'stok':
+            return redirect(url_for('stok_page'))
+        else:
+            return redirect(url_for('home'))
     except mysql.connector.Error as err:
         flash(f'Error login: {err}', 'error')
         return redirect(url_for('index'))
@@ -205,6 +327,10 @@ def register():
     email = request.form.get('email', '').strip()
     password = request.form.get('password', '')
     confirm_password = request.form.get('confirm_password', '')
+    role = request.form.get('role', 'kasir').strip().lower()
+
+    if role not in ['admin', 'kasir', 'stok']:
+        role = 'kasir'
 
     if not username or not email or not password or not confirm_password:
         flash('Semua kolom harus diisi.', 'error')
@@ -232,12 +358,12 @@ def register():
 
         password_hash = generate_password_hash(password)
         cursor.execute(
-            'INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)',
-            (username, email, password_hash)
+            'INSERT INTO users (username, email, password_hash, role) VALUES (%s, %s, %s, %s)',
+            (username, email, password_hash, role)
         )
         conn.commit()
 
-        flash('Akun berhasil dibuat. Silakan login.', 'success')
+        flash('Akun berhasil dibuat! Silakan masuk.', 'success')
         return redirect(url_for('index'))
     except mysql.connector.Error as err:
         flash(f'Error registrasi: {err}', 'error')
@@ -249,6 +375,18 @@ def register():
 
 @app.route('/logout')
 def logout():
+    user_id = session.get('user_id')
+    if user_id:
+        try:
+            conn = get_db_connection()
+            if conn:
+                cursor = conn.cursor()
+                cursor.execute("UPDATE users SET is_logged_in = 0, last_seen = NOW() WHERE id = %s", (user_id,))
+                conn.commit()
+                cursor.close()
+                conn.close()
+        except Exception:
+            pass
     session.clear()
     return redirect(url_for('index'))
 
@@ -256,12 +394,98 @@ def logout():
 @app.route('/home')
 @login_required
 def home():
-    """Menampilkan halaman beranda setelah login"""
-    return render_template('home.html', username=session.get('username'), active_page='dashboard')
+    """Menampilkan halaman beranda setelah login dengan ringkasan statistik"""
+    stats = {
+        'total_sales_today': '0,00',
+        'total_trx_today': 0,
+        'total_products': 0,
+        'low_stock_count': 0,
+        'low_stock_items': [],
+        'recent_transactions': []
+    }
+
+    conn = get_db_connection()
+    if conn:
+        cursor = conn.cursor(dictionary=True)
+        try:
+            # 1. Total penjualan & transaksi hari ini
+            cursor.execute(
+                """
+                SELECT COUNT(*) AS total_trx, COALESCE(SUM(total_harga), 0) AS total_sales
+                FROM transaksi
+                WHERE DATE(tanggal) = CURDATE()
+                """
+            )
+            today_data = cursor.fetchone()
+            if today_data:
+                stats['total_sales_today'] = format_rupiah(today_data['total_sales'])
+                stats['total_trx_today'] = today_data['total_trx'] or 0
+
+            # 2. Total barang aktif
+            cursor.execute("SELECT COUNT(*) AS count FROM barang")
+            prod_data = cursor.fetchone()
+            if prod_data:
+                stats['total_products'] = prod_data['count'] or 0
+
+            # 3. Barang dengan stok menipis / habis (stok <= COALESCE(stok_minimum, 5))
+            cursor.execute(
+                """
+                SELECT id_barang, nama_barang, kode_barang, harga, stok, COALESCE(stok_minimum, 5) AS stok_minimum
+                FROM barang
+                WHERE stok <= COALESCE(stok_minimum, 5)
+                ORDER BY stok ASC
+                LIMIT 8
+                """
+            )
+            low_items = cursor.fetchall()
+            for item in low_items:
+                item['harga_formatted'] = format_rupiah(item['harga'])
+                item['status_badge'] = 'Habis' if item['stok'] <= 0 else 'Menipis'
+                item['badge_class'] = 'cancelled' if item['stok'] <= 0 else 'warning'
+            stats['low_stock_items'] = low_items
+            stats['low_stock_count'] = len(low_items)
+
+            # 4. Transaksi terbaru (5 data)
+            cursor.execute(
+                """
+                SELECT id_transaksi, total_harga, metode_pembayaran, status, tanggal
+                FROM transaksi
+                ORDER BY tanggal DESC
+                LIMIT 5
+                """
+            )
+            recent_rows = cursor.fetchall()
+            recent_trxs = []
+            for row in recent_rows:
+                tgl = row.get('tanggal')
+                date_str = tgl.strftime('%d %b %Y, %H:%M') if tgl else ''
+                status = row.get('status') or 'Selesai'
+                recent_trxs.append({
+                    'id': row['id_transaksi'],
+                    'date': date_str,
+                    'total': format_rupiah(row['total_harga']),
+                    'method': row['metode_pembayaran'],
+                    'status': status,
+                    'status_class': 'completed' if status == 'Selesai' else 'cancelled'
+                })
+            stats['recent_transactions'] = recent_trxs
+        except mysql.connector.Error as err:
+            print(f"Error fetching dashboard stats: {err}")
+        finally:
+            cursor.close()
+            conn.close()
+
+    return render_template(
+        'home.html',
+        username=session.get('username'),
+        active_page='dashboard',
+        stats=stats
+    )
 
 
 @app.route('/stok')
 @login_required
+@role_required(['admin', 'stok'])
 def stok_page():
     """Menampilkan halaman manajemen stok barang"""
     return render_template('stok.html', username=session.get('username'), active_page='stok')
@@ -269,9 +493,11 @@ def stok_page():
 
 @app.route('/kasir')
 @login_required
+@role_required(['admin', 'kasir'])
 def kasir_page():
     """Menampilkan halaman sistem kasir transaksi"""
     return render_template('kasir.html', username=session.get('username'), active_page='kasir')
+
 
 
 @app.route('/riwayat')
@@ -395,6 +621,165 @@ def transaksi_detail(trx_id):
         conn.close()
 
 
+@app.route('/pengguna')
+@login_required
+@role_required(['admin'])
+def pengguna_page():
+    """Halaman khusus Super Admin untuk memantau siapa saja pengguna yang aktif / online"""
+    conn = get_db_connection()
+    if not conn:
+        flash('Tidak dapat terhubung ke database.', 'error')
+        return render_template('pengguna.html', username=session.get('username'), active_page='pengguna', users=[], stats={})
+
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("""
+            SELECT id, username, email, role, created_at, last_seen, last_ip, is_logged_in,
+                   TIMESTAMPDIFF(MINUTE, last_seen, NOW()) AS minutes_ago
+            FROM users
+            ORDER BY 
+                CASE 
+                    WHEN (is_logged_in = 1 AND (TIMESTAMPDIFF(MINUTE, last_seen, NOW()) <= 15 OR last_seen >= NOW() - INTERVAL 15 MINUTE)) THEN 1 
+                    ELSE 2 
+                END,
+                last_seen DESC
+        """)
+        raw_users = cursor.fetchall()
+        users = []
+        online_count = 0
+        admin_count = 0
+        kasir_count = 0
+        stok_count = 0
+
+        for u in raw_users:
+            min_ago = u.get('minutes_ago')
+            if min_ago is None:
+                min_ago = 9999
+
+            is_active_now = (u.get('is_logged_in') == 1 and min_ago <= 15)
+            if is_active_now:
+                online_count += 1
+                status_text = 'Sedang Aktif'
+                status_class = 'online'
+            else:
+                status_class = 'offline'
+                if min_ago < 60:
+                    status_text = f'{min_ago} menit lalu'
+                elif min_ago < 1440:
+                    status_text = f'{min_ago // 60} jam lalu'
+                else:
+                    tgl_seen = u.get('last_seen')
+                    status_text = tgl_seen.strftime('%d %b %Y, %H:%M') if tgl_seen else 'Belum pernah'
+
+            role = u.get('role') or 'admin'
+            if role == 'admin':
+                admin_count += 1
+                role_label = 'Super Admin'
+                role_badge_class = 'role-admin'
+            elif role == 'kasir':
+                kasir_count += 1
+                role_label = 'Petugas Kasir'
+                role_badge_class = 'role-kasir'
+            else:
+                stok_count += 1
+                role_label = 'Petugas Stok'
+                role_badge_class = 'role-stok'
+
+            tgl_created = u.get('created_at')
+            created_str = tgl_created.strftime('%d %b %Y') if tgl_created else '-'
+
+            users.append({
+                'id': u['id'],
+                'username': u['username'],
+                'email': u['email'],
+                'role': role,
+                'role_label': role_label,
+                'role_badge_class': role_badge_class,
+                'is_online': is_active_now,
+                'status_text': status_text,
+                'status_class': status_class,
+                'last_ip': u.get('last_ip') or '127.0.0.1',
+                'created_at': created_str,
+                'is_current_user': (u['id'] == session.get('user_id'))
+            })
+
+        user_stats = {
+            'total_users': len(users),
+            'online_users': online_count,
+            'admin_count': admin_count,
+            'kasir_count': kasir_count,
+            'stok_count': stok_count
+        }
+
+        return render_template(
+            'pengguna.html',
+            username=session.get('username'),
+            active_page='pengguna',
+            users=users,
+            stats=user_stats
+        )
+    except mysql.connector.Error as err:
+        flash(f'Gagal memuat data pengguna: {err}', 'error')
+        return render_template('pengguna.html', username=session.get('username'), active_page='pengguna', users=[], stats={})
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.route('/api/users/<int:user_id>/role', methods=['PUT'])
+@login_required
+@role_required(['admin'])
+def update_user_role(user_id):
+    """Mengubah peran pengguna oleh Super Admin"""
+    data = request.json or {}
+    new_role = data.get('role', '').strip().lower()
+    if new_role not in ['admin', 'kasir', 'stok']:
+        return jsonify({"error": "Peran tidak valid. Pilih: admin, kasir, atau stok."}), 400
+
+    conn = get_db_connection()
+    if not conn:
+        return jsonify({"error": "Tidak dapat terhubung ke database."}), 500
+
+    cursor = conn.cursor()
+    try:
+        cursor.execute("UPDATE users SET role = %s WHERE id = %s", (new_role, user_id))
+        conn.commit()
+        if cursor.rowcount == 0:
+            return jsonify({"error": "Pengguna tidak ditemukan."}), 404
+        return jsonify({"message": f"Hak akses pengguna berhasil diubah menjadi '{new_role}'!"}), 200
+    except mysql.connector.Error as err:
+        return jsonify({"error": str(err)}), 500
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.route('/api/users/<int:user_id>', methods=['DELETE'])
+@login_required
+@role_required(['admin'])
+def delete_user(user_id):
+    """Menghapus akun pengguna oleh Super Admin"""
+    if user_id == session.get('user_id'):
+        return jsonify({"error": "Anda tidak dapat menghapus akun Anda sendiri saat sedang aktif!"}), 400
+
+    conn = get_db_connection()
+    if not conn:
+        return jsonify({"error": "Tidak dapat terhubung ke database."}), 500
+
+    cursor = conn.cursor()
+    try:
+        cursor.execute("DELETE FROM users WHERE id = %s", (user_id,))
+        conn.commit()
+        if cursor.rowcount == 0:
+            return jsonify({"error": "Pengguna tidak ditemukan."}), 404
+        return jsonify({"message": "Akun pengguna berhasil dihapus dari sistem."}), 200
+    except mysql.connector.Error as err:
+        return jsonify({"error": str(err)}), 500
+    finally:
+        cursor.close()
+        conn.close()
+
+
 # =====================================================================
 # ENDPOINT API - MANAJEMEN BARANG (CRUD)
 # =====================================================================
@@ -492,6 +877,45 @@ def delete_barang(id_barang):
         conn.close()
 
 
+@app.route('/api/barang/<int:id_barang>/restock', methods=['POST'])
+def restock_barang(id_barang):
+    """Menambah stok barang tertentu (Restock Cepat)"""
+    data = request.json or {}
+    jumlah_tambah = data.get('jumlah', 0)
+    try:
+        jumlah_tambah = int(jumlah_tambah)
+    except (ValueError, TypeError):
+        return jsonify({"error": "Jumlah stok harus berupa angka bulat positif."}), 400
+
+    if jumlah_tambah <= 0:
+        return jsonify({"error": "Jumlah restock harus lebih dari 0."}), 400
+
+    conn = get_db_connection()
+    if not conn:
+        return jsonify({"error": "Tidak dapat terhubung ke database."}), 500
+
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT stok, nama_barang FROM barang WHERE id_barang = %s", (id_barang,))
+        barang = cursor.fetchone()
+        if not barang:
+            return jsonify({"error": "Barang tidak ditemukan."}), 404
+
+        stok_baru = barang['stok'] + jumlah_tambah
+        cursor.execute("UPDATE barang SET stok = %s WHERE id_barang = %s", (stok_baru, id_barang))
+        conn.commit()
+
+        return jsonify({
+            "message": f"Stok '{barang['nama_barang']}' berhasil ditambah +{jumlah_tambah} (Total: {stok_baru})!",
+            "stok_baru": stok_baru
+        }), 200
+    except mysql.connector.Error as err:
+        return jsonify({"error": str(err)}), 500
+    finally:
+        cursor.close()
+        conn.close()
+
+
 @app.route('/api/transaksi/<int:id_transaksi>', methods=['DELETE'])
 @login_required
 def delete_transaksi(id_transaksi):
@@ -515,6 +939,105 @@ def delete_transaksi(id_transaksi):
         conn.close()
 
 
+@app.route('/api/laporan/transaksi/export')
+@login_required
+def export_transaksi_csv():
+    """Ekspor seluruh riwayat transaksi ke format CSV (kompatibel Microsoft Excel)"""
+    conn = get_db_connection()
+    if not conn:
+        flash('Tidak dapat terhubung ke database.', 'error')
+        return redirect(url_for('riwayat_page'))
+
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("""
+            SELECT id_transaksi, total_harga, metode_pembayaran, bayar, kembalian, status, tanggal 
+            FROM transaksi 
+            ORDER BY tanggal DESC
+        """)
+        rows = cursor.fetchall()
+
+        output = io.StringIO()
+        # Menambahkan UTF-8 BOM agar terbaca sempurna di Microsoft Excel
+        output.write('\ufeff')
+        writer = csv.writer(output, delimiter=';')
+        writer.writerow(['ID Transaksi', 'Tanggal & Waktu', 'Total Harga (Rp)', 'Metode Pembayaran', 'Uang Diterima (Rp)', 'Uang Kembalian (Rp)', 'Status'])
+
+        for row in rows:
+            tgl = row.get('tanggal')
+            tgl_str = tgl.strftime('%Y-%m-%d %H:%M:%S') if tgl else ''
+            writer.writerow([
+                f"#{row['id_transaksi']}",
+                tgl_str,
+                row['total_harga'],
+                row['metode_pembayaran'],
+                row['bayar'],
+                row['kembalian'],
+                row.get('status') or 'Selesai'
+            ])
+
+        csv_data = output.getvalue()
+        return Response(
+            csv_data,
+            mimetype='text/csv',
+            headers={'Content-Disposition': 'attachment; filename=Laporan_Transaksi_CloudStock.csv'}
+        )
+    except mysql.connector.Error as err:
+        flash(f'Gagal mengekspor laporan: {err}', 'error')
+        return redirect(url_for('riwayat_page'))
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.route('/api/laporan/stok/export')
+@login_required
+@role_required(['admin', 'stok'])
+def export_stok_csv():
+    """Ekspor seluruh daftar inventaris stok barang ke format CSV"""
+    conn = get_db_connection()
+    if not conn:
+        flash('Tidak dapat terhubung ke database.', 'error')
+        return redirect(url_for('stok_page'))
+
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT id_barang, kode_barang, nama_barang, harga, stok, COALESCE(stok_minimum, 5) AS stok_minimum FROM barang ORDER BY nama_barang ASC")
+        rows = cursor.fetchall()
+
+        output = io.StringIO()
+        output.write('\ufeff')
+        writer = csv.writer(output, delimiter=';')
+        writer.writerow(['ID Barang', 'Kode Barcode', 'Nama Barang', 'Harga Satuan (Rp)', 'Stok Saat Ini', 'Batas Minimum Stok', 'Status Stok'])
+
+        for row in rows:
+            stok = row['stok']
+            min_stok = row['stok_minimum']
+            status_stok = 'Habis' if stok <= 0 else ('Menipis' if stok <= min_stok else 'Aman')
+            writer.writerow([
+                row['id_barang'],
+                row['kode_barang'],
+                row['nama_barang'],
+                row['harga'],
+                stok,
+                min_stok,
+                status_stok
+            ])
+
+        csv_data = output.getvalue()
+        return Response(
+            csv_data,
+            mimetype='text/csv',
+            headers={'Content-Disposition': 'attachment; filename=Laporan_Stok_Barang_CloudStock.csv'}
+        )
+    except mysql.connector.Error as err:
+        flash(f'Gagal mengekspor stok: {err}', 'error')
+        return redirect(url_for('stok_page'))
+    finally:
+        cursor.close()
+        conn.close()
+
+
 # =====================================================================
 # ENDPOINT API - TRANSAKSI (SIMPAN & KURANGI STOK)
 # =====================================================================
@@ -526,6 +1049,9 @@ def create_transaksi():
     dan secara otomatis mengurangi stok barang secara real-time.
     """
     data = request.json
+    if not data:
+        return jsonify({"error": "Data transaksi kosong."}), 400
+
     total_harga = data.get('total_harga')
     metode_pembayaran = data.get('metode_pembayaran', 'Tunai')
     bayar = data.get('bayar')
@@ -533,11 +1059,13 @@ def create_transaksi():
     items = data.get('items')  # List belanja: [{"id_barang": 1, "jumlah": 2, "subtotal": 29000}]
 
     if not items or total_harga is None or bayar is None:
-        return jsonify({"message": "Data transaksi tidak valid"}), 400
+        return jsonify({"error": "Data transaksi tidak valid atau keranjang kosong."}), 400
 
     conn = get_db_connection()
+    if not conn:
+        return jsonify({"error": "Tidak dapat terhubung ke database."}), 500
+
     cursor = conn.cursor()
-    
     try:
         # Mulai transaction block untuk menjamin konsistensi data (ACID)
         conn.start_transaction()
@@ -562,24 +1090,29 @@ def create_transaksi():
             if harga is None or jumlah_beli is None or subtotal is None:
                 raise Exception('Data item transaksi tidak valid.')
 
-            if id_barang is not None and 'id_barang' in detail_columns:
+            # Jika id_barang tidak ada, coba cari berdasarkan kode_barang atau nama_barang
+            if (id_barang is None or id_barang == 0) and kode_barang:
+                cursor.execute("SELECT id_barang, stok, nama_barang FROM barang WHERE kode_barang = %s LIMIT 1", (kode_barang,))
+                res_lookup = cursor.fetchone()
+                if res_lookup:
+                    id_barang = res_lookup[0]
+
+            if id_barang is not None and id_barang != 0 and 'id_barang' in detail_columns:
                 cursor.execute("SELECT stok, nama_barang FROM barang WHERE id_barang = %s", (id_barang,))
                 res_barang = cursor.fetchone()
-                if not res_barang:
-                    raise Exception(f"Barang dengan ID {id_barang} tidak ditemukan")
+                if res_barang:
+                    stok_sekarang, nama_barang_db = res_barang[0], res_barang[1]
+                    if stok_sekarang < jumlah_beli:
+                        raise Exception(f"Stok untuk '{nama_barang_db}' tidak mencukupi (Tersisa: {stok_sekarang})")
 
-                stok_sekarang, nama_barang_db = res_barang[0], res_barang[1]
-                if stok_sekarang < jumlah_beli:
-                    raise Exception(f"Stok untuk '{nama_barang_db}' tidak mencukupi (Tersisa: {stok_sekarang})")
-
-                query_update_stok = "UPDATE barang SET stok = stok - %s WHERE id_barang = %s"
-                cursor.execute(query_update_stok, (jumlah_beli, id_barang))
+                    query_update_stok = "UPDATE barang SET stok = stok - %s WHERE id_barang = %s"
+                    cursor.execute(query_update_stok, (jumlah_beli, id_barang))
 
             insert_columns = ['id_transaksi']
             insert_values = [id_transaksi_baru]
             if 'id_barang' in detail_columns:
                 insert_columns.append('id_barang')
-                insert_values.append(id_barang)
+                insert_values.append(id_barang if (id_barang and id_barang != 0) else None)
             if 'nama_barang' in detail_columns:
                 insert_columns.append('nama_barang')
                 insert_values.append(nama_barang or '')
@@ -604,7 +1137,11 @@ def create_transaksi():
         conn.commit()
         return jsonify({
             "message": "Transaksi berhasil disimpan!", 
-            "id_transaksi": id_transaksi_baru
+            "id_transaksi": id_transaksi_baru,
+            "total_harga": format_rupiah(total_harga),
+            "bayar": format_rupiah(bayar),
+            "kembalian": format_rupiah(kembalian),
+            "metode_pembayaran": metode_pembayaran
         }), 201
 
     except Exception as e:

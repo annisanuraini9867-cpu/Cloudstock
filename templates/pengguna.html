@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+
+{% block title %}CloudStock - Monitoring Pengguna Aktif{% endblock %}
+{% block body_class %}page-pengguna{% endblock %}
+
+{% block content %}
+<div class="pengguna-page-container full-width-container">
+    <!-- Header Intro Card -->
+    <div class="page-intro-card" style="margin-bottom: 20px;">
+        <div class="intro-left">
+            <div class="welcome-pill">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                Khusus Super Admin
+            </div>
+            <h1>Monitoring Pengguna & Status Keaktifan Platform</h1>
+            <p class="home-desc">Pantau staf kasir, pengelola stok, dan admin yang sedang online secara real-time.</p>
+        </div>
+        <div class="dashboard-quick-actions">
+            <a href="{{ url_for('register') }}" class="primary-button" style="font-size:0.86rem;padding:9px 16px;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Tambah Pengguna Baru
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI Status Grid -->
+    <div class="dashboard-kpi-grid" style="margin-bottom: 20px;">
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">TOTAL PENGGUNA</span>
+                <span class="kpi-icon icon-blue">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                </span>
+            </div>
+            <div class="kpi-value">{{ stats.total_users }}</div>
+            <div class="kpi-subtitle">Semua akun terdaftar</div>
+        </div>
+
+        <div class="kpi-card" style="border-color:#a7f3d0;background:linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);">
+            <div class="kpi-header">
+                <span class="kpi-title" style="color:#047857">SEDANG AKTIF (ONLINE)</span>
+                <span class="kpi-icon icon-green">
+                    <span class="status-dot-green"></span>
+                </span>
+            </div>
+            <div class="kpi-value" style="color:#047857">{{ stats.online_users }} User</div>
+            <div class="kpi-subtitle">Aktif dalam 15 menit terakhir</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">PETUGAS KASIR</span>
+                <span class="kpi-icon icon-teal">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="8" cy="21" r="1"></circle>
+                        <circle cx="19" cy="21" r="1"></circle>
+                        <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                    </svg>
+                </span>
+            </div>
+            <div class="kpi-value">{{ stats.kasir_count }}</div>
+            <div class="kpi-subtitle">Hak akses mesin POS</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">PETUGAS STOK</span>
+                <span class="kpi-icon icon-indigo">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m7.5 4.27 9 5.15"></path>
+                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                    </svg>
+                </span>
+            </div>
+            <div class="kpi-value">{{ stats.stok_count }}</div>
+            <div class="kpi-subtitle">Hak kelola inventaris gudang</div>
+        </div>
+    </div>
+
+    <!-- Table Users -->
+    <section class="panel-card full-card table-panel">
+        <div class="panel-header-with-action">
+            <div class="panel-header-title">
+                <span class="panel-icon">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <line x1="19" y1="8" x2="19" y2="14"></line>
+                        <line x1="22" y1="11" x2="16" y2="11"></line>
+                    </svg>
+                </span>
+                <h3>Daftar Pengguna & Status Keaktifan</h3>
+                <span id="user-count-badge" class="count-badge">{{ users|length }} Pengguna</span>
+            </div>
+
+            <div class="search-input-wrapper" style="max-width:320px;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input id="user-search-input" type="text" placeholder="Cari nama, email, atau peran..." autocomplete="off">
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="users-table" aria-label="Daftar Pengguna Aktif">
+                <thead>
+                    <tr>
+                        <th>PENGGUNA</th>
+                        <th>EMAIL</th>
+                        <th>HAK AKSES / PERAN</th>
+                        <th>STATUS KEAKTIFAN</th>
+                        <th>IP PERANGKAT</th>
+                        <th>TERDAFTAR</th>
+                        <th style="text-align:center">AKSI</th>
+                    </tr>
+                </thead>
+                <tbody id="user-table-body">
+                    {% if users %}
+                        {% for u in users %}
+                        <tr class="user-row" data-id="{{ u.id }}">
+                            <td>
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <div class="sidebar-user-avatar" style="width:34px;height:34px;flex:0 0 34px;font-weight:800;font-size:0.88rem;">
+                                        {{ u.username[:1].upper() }}
+                                    </div>
+                                    <div>
+                                        <div class="font-bold" style="color:#0f172a;">
+                                            {{ u.username }}
+                                            {% if u.is_current_user %}
+                                            <span style="font-size:0.7rem;background:#dbeafe;color:#1e40af;padding:2px 6px;border-radius:999px;font-weight:800;margin-left:4px;">Anda</span>
+                                            {% endif %}
+                                        </div>
+                                        <small class="muted">ID #{{ u.id }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span style="color:#334155;font-weight:500;">{{ u.email }}</span>
+                            </td>
+                            <td>
+                                <span class="sidebar-user-role-badge {{ u.role_badge_class }}">
+                                    {{ u.role_label }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if u.is_online %}
+                                <span class="status-pill success" style="gap:6px;">
+                                    <span class="status-dot-green"></span>
+                                    <span>Sedang Aktif</span>
+                                </span>
+                                {% else %}
+                                <span class="status-pill" style="background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;">
+                                    ⚪ {{ u.status_text }}
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="code-badge" style="font-size:0.75rem;">{{ u.last_ip }}</span>
+                            </td>
+                            <td>
+                                <span class="muted" style="font-size:0.82rem;">{{ u.created_at }}</span>
+                            </td>
+                            <td style="text-align:center">
+                                <div class="row-actions-group">
+                                    <button type="button" class="icon-button btn-change-role" data-id="{{ u.id }}" data-username="{{ u.username }}" data-role="{{ u.role }}" title="Ubah Hak Akses / Peran">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M12 20h9"></path>
+                                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                        </svg>
+                                    </button>
+                                    {% if not u.is_current_user %}
+                                    <button type="button" class="icon-button delete-btn btn-delete-user" data-id="{{ u.id }}" data-username="{{ u.username }}" title="Hapus Akun Pengguna">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <polyline points="3 6 5 6 21 6"></polyline>
+                                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                        </svg>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="muted" style="text-align:center;padding:48px 16px;">
+                                Belum ada data pengguna.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- Modal: Ubah Hak Akses Pengguna -->
+<div id="user-role-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" style="max-width:420px;">
+        <div class="modal-header-flex">
+            <div>
+                <h3>Ubah Hak Akses Pengguna</h3>
+                <p id="modal-role-username" class="muted" style="font-size:0.86rem;margin-top:2px;">Pengguna: -</p>
+            </div>
+            <button type="button" class="icon-close-btn" id="close-role-modal" aria-label="Tutup">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <form id="form-change-role">
+            <input type="hidden" id="edit-user-id" value="">
+            <div class="modal-field">
+                <label for="select-new-role">Pilih Peran Baru</label>
+                <select id="select-new-role" required style="padding:10px 14px;font-size:0.92rem;font-weight:600;">
+                    <option value="admin">Super Admin (Akses Penuh Semua Menu)</option>
+                    <option value="kasir">Petugas Kasir (Khusus Mesin POS Kasir)</option>
+                    <option value="stok">Petugas Stok (Khusus Kelola Barang Masuk)</option>
+                </select>
+            </div>
+
+            <div class="modal-actions modal-footer">
+                <button type="button" class="ghost-button" id="cancel-role-modal">Batal</button>
+                <button type="submit" class="primary-button" id="btn-save-role">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

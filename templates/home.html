@@ -1,31 +1,223 @@
 {% extends 'base.html' %}
 
-{% block title %}CloudStock - Beranda{% endblock %}
-{% block body_class %}dashboard-page{% endblock %}
+{% block title %}CloudStock - Dashboard Ringkasan{% endblock %}
+{% block body_class %}page-dashboard{% endblock %}
 
 {% block content %}
-<div class="hero-cards">
-    <a href="{{ url_for('kasir_page') }}" class="hero-card">
-        <div class="hero-icon solid" aria-hidden="true">
-            <svg viewBox="0 0 64 64">
-                <rect x="19" y="12" width="26" height="11" rx="3" />
-                <path d="M20 28h24l5 18a4 4 0 0 1-4 5H19a4 4 0 0 1-4-5l5-18Z" />
-                <path d="M24 33h3m5 0h3m5 0h1M23 38h4m5 0h3m5 0h2M22 43h21" />
-            </svg>
+<div class="dashboard-container full-width-container">
+    <!-- Welcome Banner & Quick Shortcuts -->
+    <div class="page-intro-card dashboard-hero">
+        <div class="page-intro-text">
+            <span class="welcome-pill">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                Selamat Datang, {{ username or 'Pengguna' }}
+            </span>
+            <h1>Dashboard Ringkasan Usaha</h1>
+            <p class="home-desc">Pantau performa penjualan harian, status kasir, dan ketersediaan stok barang secara real-time.</p>
         </div>
-        <h2>Sistem Kasir</h2>
-        <p>Proses transaksi baru dan kelola alur pembayaran pelanggan.</p>
-    </a>
+        <div class="dashboard-quick-actions">
+            <a href="{{ url_for('kasir_page') }}" class="primary-button action-hero-btn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="8" cy="21" r="1"></circle>
+                    <circle cx="19" cy="21" r="1"></circle>
+                    <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                </svg>
+                Buka Kasir Baru
+            </a>
+            <a href="{{ url_for('stok_page') }}" class="ghost-button action-hero-btn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m7.5 4.27 9 5.15"></path>
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                    <path d="m3.3 7 8.7 5 8.7-5"></path>
+                    <path d="M12 22V12"></path>
+                </svg>
+                Kelola Stok
+            </a>
+        </div>
+    </div>
 
-    <a href="{{ url_for('stok_page') }}" class="hero-card">
-        <div class="hero-icon outline-icon" aria-hidden="true">
-            <svg viewBox="0 0 64 64">
-                <rect x="15" y="14" width="34" height="12" rx="2" />
-                <path d="M18 26v25h28V26M27 35h10" />
-            </svg>
-        </div>
-        <h2>Cek Stok Barang</h2>
-        <p>Pantau tingkat inventaris, stok ulang, dan kategori barang</p>
-    </a>
+    <!-- 4 KPI Metrics Grid (All Interactive) -->
+    <div class="dashboard-kpi-grid">
+        <a href="{{ url_for('riwayat_page') }}" class="kpi-card kpi-card-link" title="Klik untuk membuka Riwayat Transaksi">
+            <div class="kpi-header">
+                <span class="kpi-title">PENJUALAN HARI INI</span>
+                <div class="kpi-icon icon-blue">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                        <polyline points="17 6 23 6 23 12"></polyline>
+                    </svg>
+                </div>
+            </div>
+            <div class="kpi-value">Rp {{ stats.total_sales_today }}</div>
+            <div class="kpi-subtitle">Total omset masuk hari ini →</div>
+        </a>
+
+        <a href="{{ url_for('riwayat_page') }}" class="kpi-card kpi-card-link" title="Klik untuk membuka Riwayat Transaksi">
+            <div class="kpi-header">
+                <span class="kpi-title">TRANSAKSI HARI INI</span>
+                <div class="kpi-icon icon-teal">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path>
+                        <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="kpi-value">{{ stats.total_trx_today }}</div>
+            <div class="kpi-subtitle">Jumlah nota belanja diproses →</div>
+        </a>
+
+        <a href="{{ url_for('stok_page') }}" class="kpi-card kpi-card-link" title="Klik untuk membuka Inventaris Barang">
+            <div class="kpi-header">
+                <span class="kpi-title">TOTAL PRODUK AKTIF</span>
+                <div class="kpi-icon icon-indigo">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m7.5 4.27 9 5.15"></path>
+                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                        <path d="m3.3 7 8.7 5 8.7-5"></path>
+                        <path d="M12 22V12"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="kpi-value">{{ stats.total_products }}</div>
+            <div class="kpi-subtitle">Macam barang di inventaris →</div>
+        </a>
+
+        <a href="{{ url_for('stok_page') }}?filter=menipis" class="kpi-card kpi-card-link {% if stats.low_stock_count > 0 %}kpi-warning-card{% endif %}" title="Klik untuk melihat barang stok menipis">
+            <div class="kpi-header">
+                <span class="kpi-title">STOK MENIPIS / HABIS</span>
+                <div class="kpi-icon {% if stats.low_stock_count > 0 %}icon-red{% else %}icon-green{% endif %}">
+                    {% if stats.low_stock_count > 0 %}
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    {% else %}
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="kpi-value {% if stats.low_stock_count > 0 %}text-danger{% endif %}">{{ stats.low_stock_count }}</div>
+            <div class="kpi-subtitle">
+                {% if stats.low_stock_count > 0 %}
+                    Barang perlu restock segera →
+                {% else %}
+                    Semua stok dalam batas aman →
+                {% endif %}
+            </div>
+        </a>
+    </div>
+
+    <!-- 2 Column Section: Transaksi Terbaru & Peringatan Stok Menipis -->
+    <div class="dashboard-dual-grid">
+        <!-- Transaksi Terkini -->
+        <section class="panel-card dashboard-panel">
+            <div class="panel-header-with-action">
+                <div class="panel-header-title">
+                    <span class="panel-icon">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                    </span>
+                    <h3>Transaksi Terkini</h3>
+                </div>
+                <a href="{{ url_for('riwayat_page') }}" class="panel-header-link">Lihat Semua →</a>
+            </div>
+
+            <div class="table-wrapper">
+                {% if stats.recent_transactions %}
+                <table class="simple-table" aria-label="Transaksi Terkini">
+                    <thead>
+                        <tr>
+                            <th>NO. ID</th>
+                            <th>TANGGAL & WAKTU</th>
+                            <th>TOTAL BELANJA</th>
+                            <th>METODE PEMBAYARAN</th>
+                            <th>STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for trx in stats.recent_transactions %}
+                        <tr>
+                            <td><a href="{{ url_for('transaksi_detail', trx_id=trx.id) }}" class="trx-link font-bold" title="Lihat Struk">#{{ trx.id }}</a></td>
+                            <td>{{ trx.date }}</td>
+                            <td class="font-bold">Rp {{ trx.total }}</td>
+                            <td><span class="method-pill">{{ trx.method }}</span></td>
+                            <td><span class="status-pill {{ trx.status_class }}">{{ trx.status }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state-box">
+                    <div class="empty-icon">
+                        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#8fa9cb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path>
+                            <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                        </svg>
+                    </div>
+                    <p class="empty-text">Belum ada transaksi tercatat hari ini.</p>
+                    <a href="{{ url_for('kasir_page') }}" class="primary-button" style="margin-top:10px;display:inline-block">Mulai Transaksi Pertama</a>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Stok Menipis / Perlu Perhatian -->
+        <section class="panel-card dashboard-panel">
+            <div class="panel-header-with-action">
+                <div class="panel-header-title">
+                    <span class="panel-icon">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </span>
+                    <h3>Peringatan Stok Barang</h3>
+                </div>
+                <a href="{{ url_for('stok_page') }}" class="panel-header-link">Buka Inventaris →</a>
+            </div>
+
+            <div class="low-stock-list">
+                {% if stats.low_stock_items %}
+                    {% for item in stats.low_stock_items %}
+                    <div class="low-stock-item-row">
+                        <div class="low-stock-info">
+                            <div class="item-name font-bold">{{ item.nama_barang }}</div>
+                            <div class="item-meta muted">Kode: {{ item.kode_barang }} • Min. Stok: {{ item.stok_minimum }}</div>
+                        </div>
+                        <div class="low-stock-action">
+                            <span class="status-pill {{ item.badge_class }}">Sisa {{ item.stok }}</span>
+                            <a href="{{ url_for('stok_page') }}?restock={{ item.id_barang }}&name={{ item.nama_barang | urlencode }}" class="icon-button" title="Tambah Stok (+)" aria-label="Restock">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 5v14M5 12h14"></path>
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="empty-state-box safe-state">
+                    <div class="empty-icon">
+                        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <p class="empty-title font-bold" style="color:#0b7a3b;margin-bottom:4px">Stok Inventaris Aman!</p>
+                    <p class="empty-text">Tidak ada barang yang berada di bawah batas minimum stok saat ini.</p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+    </div>
 </div>
 {% endblock %}

@@ -1,96 +1,440 @@
 {% extends 'base.html' %}
 
-{% block title %}CloudStock - Kasir{% endblock %}
-{% block body_class %}dashboard-page{% endblock %}
+{% block title %}CloudStock - Kasir POS{% endblock %}
+{% block body_class %}page-kasir{% endblock %}
 
 {% block content %}
-
-<!-- Grid utama: daftar belanja (kiri) + ringkasan pembayaran (kanan) -->
-<div class="page-grid wide-grid">
-    <section class="panel-card cart-card">
-        <div class="panel-header">Daftar Belanja</div>
-        <div class="panel-body">
-            <div class="table-card">
-                <div class="table-wrapper">
-                    <table aria-label="Daftar Belanja">
-                        <thead>
-                            <tr>
-                                <th>Nama Barang</th>
-                                <th>Harga</th>
-                                <th>Jumlah</th>
-                                <th>Subtotal</th>
-                                <th>Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="cart-table-body">
-                            <tr id="empty-cart-row">
-                                <td colspan="5" class="muted" style="text-align:center;padding:40px 0;">Belum ada barang di daftar belanja. Tambahkan barang untuk memulai transaksi.</td>
-                            </tr>
-                        </tbody>
-                    </table>
+<div class="kasir-page-container">
+    <!-- Top Search Barcode / Name & Action Buttons -->
+    <div class="top-search-card kasir-top-search">
+        <div class="top-search-inner">
+            <div class="search-pill-wrapper">
+                <div class="search-pill">
+                    <svg class="barcode-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 5v14"></path>
+                        <path d="M8 5v14"></path>
+                        <path d="M12 5v14"></path>
+                        <path d="M17 5v14"></path>
+                        <path d="M21 5v14"></path>
+                    </svg>
+                    <input id="global-item-search" type="text" placeholder="Pindai Barcode / Ketik Nama Barang (Tekan Enter untuk menambah)" autocomplete="off">
                 </div>
+                <div id="search-suggestions" class="search-suggestions-dropdown hidden" role="listbox"></div>
             </div>
+
+            <button id="open-catalog-btn" class="secondary-pill" type="button" aria-label="Buka Katalog">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+                Pilih dari Stok
+            </button>
+
+            <button id="top-add-item" class="primary-pill" type="button" aria-label="Tambah Item Manual">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14m-7-7h14"/>
+                </svg>
+                Item Manual
+            </button>
         </div>
-    </section>
+    </div>
 
-    <aside class="panel-card payment-card">
-        <div class="panel-header">Total Bayar</div>
-        <div class="panel-body">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-                <div style="color:#5b6f8f">TOTAL BAYAR</div>
-                <div id="total-amount" style="font-size:1.6rem;font-weight:800;color:#0d53a8">Rp 0</div>
-            </div>
-
-            <div style="margin-top:18px">
-                <div class="panel-note">Metode Pembayaran</div>
-                <div style="display:flex;gap:12px;margin-top:10px">
-                    <button type="button" class="ghost-button payment-method-button active" data-method="Tunai">Tunai</button>
-                    <button type="button" class="ghost-button payment-method-button" data-method="Non-Tunai">Non-Tunai</button>
+    <!-- Grid utama: daftar belanja (kiri) + ringkasan pembayaran (kanan) -->
+    <div class="page-grid wide-grid">
+        <!-- Keranjang Belanja -->
+        <section class="panel-card cart-card">
+            <div class="panel-header-with-action">
+                <div class="panel-header-title">
+                    <span class="panel-icon">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="8" cy="21" r="1"></circle>
+                            <circle cx="19" cy="21" r="1"></circle>
+                            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                        </svg>
+                    </span>
+                    <h3>Daftar Belanja</h3>
+                    <span id="cart-item-badge" class="count-badge">0 Item</span>
                 </div>
-            </div>
-
-            <div style="margin-top:20px">
-                <label for="received-amount">Uang Diterima</label>
-                <input id="received-amount" type="text" value="" placeholder="Masukkan jumlah diterima" style="margin-top:8px;border-radius:20px;padding:12px;border:1px solid #e7eefc;background:#f7fbff;width:100%">
-            </div>
-
-            <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center">
-                <div class="panel-note">Kembalian</div>
-                <div id="change-amount" style="background:#eaf5ff;padding:12px 18px;border-radius:18px;color:#0d53a8;font-weight:700">Rp 0</div>
-            </div>
-
-            <div id="kasir-action-message" class="panel-note" style="margin-top:14px; display:none; color:#0b6fa0"></div>
-
-            <div style="margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                <button id="finish-transaction" type="button" class="primary-button" style="width:100%">
-                    Selesai
-                </button>
-                <button id="print-receipt" type="button" class="ghost-button" style="width:100%">
-                    Cetak Struk
+                <button id="clear-cart-btn" type="button" class="ghost-button mini-button" title="Kosongkan Keranjang" style="display:none">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    </svg>
+                    Kosongkan
                 </button>
             </div>
-        </div>
-    </aside>
+
+            <div class="panel-body">
+                <div class="table-card">
+                    <div class="table-wrapper">
+                        <table class="cart-table" aria-label="Daftar Belanja">
+                            <thead>
+                                <tr>
+                                    <th>NAMA PRODUK</th>
+                                    <th>HARGA SATUAN</th>
+                                    <th style="text-align:center">JUMLAH (QTY)</th>
+                                    <th>SUBTOTAL</th>
+                                    <th style="text-align:center">AKSI</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cart-table-body">
+                                <tr id="empty-cart-row">
+                                    <td colspan="5" class="muted" style="text-align:center;padding:48px 16px;">
+                                        <div class="empty-state-icon">
+                                            <svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="#8fa9cb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                                <circle cx="8" cy="21" r="1"></circle>
+                                                <circle cx="19" cy="21" r="1"></circle>
+                                                <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                                            </svg>
+                                        </div>
+                                        <div style="font-weight:700;color:#1e3f66;font-size:1.05rem;margin-top:12px">Keranjang Belanja Masih Kosong</div>
+                                        <div style="color:#6e85a3;font-size:0.9rem;margin-top:4px">Ketik nama barang / scan barcode di atas, atau klik tombol "Pilih dari Stok".</div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ringkasan Pembayaran & Tombol Cepat -->
+        <aside class="panel-card payment-card">
+            <div class="panel-header">
+                <span class="panel-icon">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                        <line x1="2" y1="10" x2="22" y2="10"></line>
+                    </svg>
+                </span>
+                <h3>Pembayaran</h3>
+            </div>
+            <div class="panel-body">
+                <div class="total-display-card">
+                    <div class="total-label">TOTAL TAGIHAN</div>
+                    <div id="total-amount" class="total-value">Rp 0</div>
+                </div>
+
+                <!-- Pilihan Metode Pembayaran -->
+                <div class="payment-section-group">
+                    <label class="section-label">Metode Pembayaran</label>
+                    <div class="payment-method-toggle">
+                        <button type="button" id="btn-method-cash" class="payment-method-button active" data-method="Tunai">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+                            <span>Tunai</span>
+                        </button>
+                        <button type="button" id="btn-method-qris" class="payment-method-button" data-method="Non-Tunai / QRIS">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                            <span>QRIS / Digital</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bagian Pembayaran Tunai (Cash Fields: Uang Diterima & Kembalian) -->
+                <div id="cash-payment-fields" class="cash-payment-section">
+                    <div class="payment-section-group">
+                        <label for="received-amount" class="section-label">Uang Diterima (Rp)</label>
+                        <div class="input-with-clear">
+                            <input id="received-amount" type="text" placeholder="Contoh: 50.000" autocomplete="off">
+                        </div>
+
+                        <!-- Quick Cash Presets (Tombol Uang Pas & Pecahan Rupiah) -->
+                        <div class="quick-cash-presets">
+                            <button type="button" class="quick-cash-btn" data-preset="pas">Uang Pas</button>
+                            <button type="button" class="quick-cash-btn" data-preset="10000">Rp 10.000</button>
+                            <button type="button" class="quick-cash-btn" data-preset="20000">Rp 20.000</button>
+                            <button type="button" class="quick-cash-btn" data-preset="50000">Rp 50.000</button>
+                            <button type="button" class="quick-cash-btn" data-preset="100000">Rp 100.000</button>
+                        </div>
+                    </div>
+
+                    <!-- Kembalian Display -->
+                    <div class="change-display-card">
+                        <div class="change-label">Kembalian</div>
+                        <div id="change-amount" class="change-value">Rp 0</div>
+                    </div>
+                </div>
+
+                <!-- Banner Status Khusus QRIS -->
+                <div id="qris-active-banner" class="qris-active-banner hidden">
+                    <div class="qris-active-inner">
+                        <div class="qris-badge-icon">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+                                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="font-bold font-dark" style="font-size:0.92rem">Metode Pembayaran QRIS</div>
+                            <div class="muted" style="font-size:0.8rem">Tidak memerlukan kembalian fisik. Pelanggan scan kode QR.</div>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-reopen-qris" class="ghost-button mini-button" style="width:100%;margin-top:10px;">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                        </svg>
+                        Buka Popup QRIS
+                    </button>
+                </div>
+
+                <!-- Status Message Bar -->
+                <div id="kasir-action-message" class="kasir-toast-message" style="display:none"></div>
+
+                <!-- Action Buttons -->
+                <div class="payment-actions-grid">
+                    <button id="finish-transaction" type="button" class="primary-button finish-btn">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        Selesaikan & Simpan
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
 </div>
 
+<!-- Modal Dialog: Pilih Jumlah Barang (Minimalis & Ringkas) -->
+<div id="qty-picker-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal-card modal-qty-card-compact" role="dialog" aria-modal="true">
+        <div class="qty-compact-header">
+            <div class="qty-compact-title font-bold" id="picker-prod-name">Nama Barang</div>
+            <div class="qty-compact-price" id="picker-prod-price">Rp 0</div>
+        </div>
+
+        <div class="qty-compact-body">
+            <div class="qty-picker-stepper-compact">
+                <button type="button" id="picker-btn-minus" class="picker-compact-btn" aria-label="Kurang">−</button>
+                <input id="picker-qty-input" type="number" min="1" value="1" step="1" required>
+                <button type="button" id="picker-btn-plus" class="picker-compact-btn" aria-label="Tambah">+</button>
+            </div>
+        </div>
+
+        <div class="modal-actions qty-compact-actions">
+            <button type="button" class="ghost-button" id="cancel-qty-modal" style="flex:1">Batal</button>
+            <button type="button" class="primary-button" id="confirm-add-qty-btn" style="flex:1.4">Tambah</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal Dialog: Pembayaran QRIS Dinamis -->
+<div id="qris-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal-card modal-qris-card" role="dialog" aria-modal="true">
+        <div class="modal-header-flex" style="margin-bottom:12px;">
+            <div class="qris-header-badge">
+                <span class="qris-logo-text">QRIS</span>
+                <span class="qris-sub-text">Pembayaran Digital Resmi</span>
+            </div>
+            <button type="button" class="icon-close-btn" id="close-qris-modal" aria-label="Tutup">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <div class="qris-body-center">
+            <div class="qris-merchant-info">
+                <div class="qris-merchant-name">CloudStock POS • Toko Anda</div>
+                <div class="qris-merchant-nmid">NMID: ID1020304050607 • Kasir: {{ username or 'Kasir' }}</div>
+            </div>
+
+            <div class="qris-qr-container">
+                <div class="qris-top-banner">
+                    <span class="qris-banner-tag">QRIS</span>
+                    <span class="qris-banner-network">GPN / BCA / Mandiri / BRI / GoPay / OVO / Dana / ShopeePay</span>
+                </div>
+                
+                <!-- Dynamic SVG QR Code Representation -->
+                <div class="qris-qr-graphic">
+                    <svg viewBox="0 0 200 200" width="190" height="190" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Background -->
+                        <rect width="200" height="200" fill="#ffffff" rx="10"/>
+                        <!-- Position Pattern Top-Left -->
+                        <rect x="15" y="15" width="45" height="45" fill="#0f2c59" rx="6"/>
+                        <rect x="23" y="23" width="29" height="29" fill="#ffffff" rx="4"/>
+                        <rect x="29" y="29" width="17" height="17" fill="#0f2c59" rx="2"/>
+                        <!-- Position Pattern Top-Right -->
+                        <rect x="140" y="15" width="45" height="45" fill="#0f2c59" rx="6"/>
+                        <rect x="148" y="23" width="29" height="29" fill="#ffffff" rx="4"/>
+                        <rect x="154" y="29" width="17" height="17" fill="#0f2c59" rx="2"/>
+                        <!-- Position Pattern Bottom-Left -->
+                        <rect x="15" y="140" width="45" height="45" fill="#0f2c59" rx="6"/>
+                        <rect x="23" y="148" width="29" height="29" fill="#ffffff" rx="4"/>
+                        <rect x="29" y="154" width="17" height="17" fill="#0f2c59" rx="2"/>
+                        <!-- QR Data Modules Matrix -->
+                        <rect x="75" y="15" width="10" height="10" fill="#0f2c59"/>
+                        <rect x="95" y="15" width="10" height="20" fill="#0f2c59"/>
+                        <rect x="115" y="15" width="15" height="10" fill="#0f2c59"/>
+                        <rect x="70" y="35" width="20" height="10" fill="#0f2c59"/>
+                        <rect x="100" y="35" width="10" height="10" fill="#0f2c59"/>
+                        <rect x="120" y="35" width="10" height="20" fill="#0f2c59"/>
+                        <rect x="15" y="70" width="10" height="15" fill="#0f2c59"/>
+                        <rect x="35" y="75" width="15" height="10" fill="#0f2c59"/>
+                        <rect x="55" y="70" width="10" height="20" fill="#0f2c59"/>
+                        <rect x="75" y="65" width="20" height="10" fill="#0f2c59"/>
+                        <rect x="105" y="60" width="10" height="15" fill="#0f2c59"/>
+                        <rect x="125" y="70" width="15" height="10" fill="#0f2c59"/>
+                        <rect x="150" y="70" width="10" height="20" fill="#0f2c59"/>
+                        <rect x="170" y="75" width="15" height="10" fill="#0f2c59"/>
+                        <rect x="15" y="95" width="20" height="10" fill="#0f2c59"/>
+                        <rect x="45" y="95" width="10" height="10" fill="#0f2c59"/>
+                        <rect x="65" y="90" width="10" height="20" fill="#0f2c59"/>
+                        <rect x="125" y="90" width="20" height="10" fill="#0f2c59"/>
+                        <rect x="155" y="95" width="10" height="15" fill="#0f2c59"/>
+                        <rect x="175" y="95" width="10" height="10" fill="#0f2c59"/>
+                        <rect x="70" y="115" width="15" height="10" fill="#0f2c59"/>
+                        <rect x="95" y="110" width="10" height="20" fill="#0f2c59"/>
+                        <rect x="115" y="115" width="15" height="10" fill="#0f2c59"/>
+                        <rect x="140" y="115" width="10" height="15" fill="#0f2c59"/>
+                        <rect x="160" y="110" width="25" height="10" fill="#0f2c59"/>
+                        <rect x="70" y="135" width="10" height="15" fill="#0f2c59"/>
+                        <rect x="90" y="140" width="20" height="10" fill="#0f2c59"/>
+                        <rect x="120" y="135" width="10" height="20" fill="#0f2c59"/>
+                        <rect x="140" y="140" width="15" height="10" fill="#0f2c59"/>
+                        <rect x="165" y="135" width="15" height="15" fill="#0f2c59"/>
+                        <rect x="70" y="160" width="20" height="10" fill="#0f2c59"/>
+                        <rect x="100" y="165" width="15" height="10" fill="#0f2c59"/>
+                        <rect x="125" y="160" width="10" height="20" fill="#0f2c59"/>
+                        <rect x="145" y="165" width="20" height="10" fill="#0f2c59"/>
+                        <rect x="175" y="160" width="10" height="20" fill="#0f2c59"/>
+                        <!-- Center Logo Badge -->
+                        <rect x="80" y="80" width="40" height="40" fill="#0d6fa8" rx="8"/>
+                        <path d="M92 104 L97 109 L109 97" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <div class="qris-instruction-text">
+                    Minta pembeli scan kode QR di atas menggunakan aplikasi e-Wallet atau Mobile Banking apa saja.
+                </div>
+            </div>
+
+            <div class="qris-amount-card">
+                <div class="qris-amount-label">TOTAL TAGIHAN QRIS</div>
+                <div id="qris-modal-total-val" class="qris-amount-val">Rp 0</div>
+            </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top:16px;">
+            <button type="button" class="ghost-button" id="cancel-qris-modal">Tutup / Batal</button>
+            <button type="button" class="primary-button" id="btn-confirm-qris-paid" style="flex:1">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Konfirmasi Pembayaran (Lunas)
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Dialog: Sukses Transaksi & Cetak Struk -->
+<div id="receipt-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal-card receipt-modal-card" role="dialog" aria-modal="true">
+        <div class="receipt-modal-header">
+            <div class="receipt-success-badge">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Transaksi Berhasil
+            </div>
+            <h3>Struk Pembayaran</h3>
+            <p class="muted">Data transaksi telah tersimpan dan stok barang otomatis diperbarui.</p>
+        </div>
+
+        <div id="receipt-printable-area" class="receipt-box">
+            <div class="receipt-store-header">
+                <div class="receipt-logo">CloudStock POS</div>
+                <div class="receipt-meta-line" id="receipt-trx-id">No: #0000</div>
+                <div class="receipt-meta-line" id="receipt-datetime">24 Agu 2026, 14:00</div>
+                <div class="receipt-meta-line" id="receipt-cashier">Kasir: Kasir</div>
+            </div>
+            <div class="receipt-divider">--------------------------------</div>
+            <div id="receipt-items-list" class="receipt-items-container"></div>
+            <div class="receipt-divider">--------------------------------</div>
+            <div class="receipt-summary-rows">
+                <div class="receipt-row"><span>Total Tagihan:</span><strong id="receipt-total">Rp 0</strong></div>
+                <div class="receipt-row"><span>Metode:</span><span id="receipt-method">Tunai</span></div>
+                <div class="receipt-row"><span>Bayar (Diterima):</span><span id="receipt-paid">Rp 0</span></div>
+                <div class="receipt-row highlight-row"><span>Kembalian:</span><strong id="receipt-change">Rp 0</strong></div>
+            </div>
+            <div class="receipt-divider">--------------------------------</div>
+            <div class="receipt-footer-text">
+                Terima kasih atas kunjungan Anda!<br>Barang yang sudah dibeli tidak dapat ditukar.
+            </div>
+        </div>
+
+        <div class="receipt-modal-actions">
+            <button id="modal-print-receipt-btn" type="button" class="primary-button" style="flex:1">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                    <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+                Cetak Struk
+            </button>
+            <button id="modal-new-trx-btn" type="button" class="ghost-button" style="flex:1">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="16"></line>
+                    <line x1="8" y1="12" x2="16" y2="12"></line>
+                </svg>
+                Transaksi Baru
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Dialog: Katalog Stok Barang (Pilih dari Stok) -->
+<div id="catalog-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal-card catalog-modal-card" role="dialog" aria-modal="true">
+        <div class="modal-header-flex">
+            <div>
+                <h3>Pilih Barang dari Stok</h3>
+                <p class="muted">Klik barang untuk menentukan jumlah dan memasukkannya ke keranjang.</p>
+            </div>
+            <button type="button" class="icon-close-btn" id="close-catalog-modal" aria-label="Tutup">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <div class="catalog-search-bar">
+            <input id="catalog-search-input" type="text" placeholder="Cari nama atau kode barang..." autocomplete="off">
+        </div>
+
+        <div id="catalog-items-grid" class="catalog-grid">
+            <div class="catalog-loading">Memuat daftar barang...</div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Dialog: Tambah / Edit Item Kustom -->
 <div id="add-item-modal" class="modal-overlay hidden" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="add-item-title">
-        <h3 id="add-item-title">Tambah Barang Baru</h3>
+        <h3 id="add-item-title">Tambah Barang Manual</h3>
         <form id="add-item-form">
             <div class="modal-field">
                 <label for="new-item-name">Nama Barang</label>
                 <input id="new-item-name" type="text" placeholder="Contoh: Espresso Single Origin 250g" required>
             </div>
             <div class="modal-field">
-                <label for="new-item-code">Kode Barang</label>
+                <label for="new-item-code">Kode Barang / Barcode</label>
                 <input id="new-item-code" type="text" placeholder="Contoh: BEV-087-ES" required>
             </div>
             <div class="modal-field">
-                <label for="new-item-price">Harga</label>
-                <input id="new-item-price" type="number" min="0" placeholder="62500" required>
+                <label for="new-item-price">Harga Satuan (Rp)</label>
+                <input id="new-item-price" type="number" min="0" placeholder="Contoh: 25000" required>
             </div>
             <div class="modal-field">
-                <label for="new-item-qty">Jumlah</label>
+                <label for="new-item-qty">Jumlah (Qty)</label>
                 <input id="new-item-qty" type="number" min="1" value="1" required>
             </div>
             <div class="modal-actions">
@@ -101,3 +445,5 @@
     </div>
 </div>
 {% endblock %}
+
+
